@@ -337,8 +337,26 @@ backend: `joint_states` no alcanza el reloj simulado después de un paso.
 | C3 | `boundary_seeds.py --pool 945000-945999 --per-zone 15` y `--pool 961000-961999`; `diagnose_wrist_branches.py rollouts …`; `summarize_wrist_phase_b.py` |
 | C4 | `tools/headless/run_experiment.sh 2 py solverbot_rl/runs/wrist_c4 diagnose_wrist_branches.py rollouts --backend gazebo --policy bc_e2 …`; `tools/headless/run_experiment.sh 2 validate` |
 
-El modelo candidato está versionado en `resultados/wrist_branches/fase_c/modelos/bc_e2.zip` (sha256 `ae6d240b…`) y se
-usa con `--policy bc_e2`.
+El modelo candidato está versionado en `resultados/wrist_branches/fase_c/modelos/` en dos copias **con los mismos
+pesos**. `--policy bc_e2` usa la segunda:
+
+| Archivo | sha256 | Guardado con | Uso |
+|---|---|---|---|
+| `bc_e2.zip` | `ae6d240b…` | numpy 2.5.4, SB3 2.9.0 | Original del entrenamiento. Con numpy 1.x no carga (`No module named 'numpy._core.numeric'`). |
+| `bc_e2_numpy1_compat.zip` | `e07b5a11…` | numpy 1.26.4, SB3 2.9.2 | Copia para el entorno del proyecto en WSL (numpy 1.26.4). La carga con numpy 2 no se verificó. |
+
+- **Equivalencia:** `policy.pth`, `pytorch_variables.pth` y los tres `*optimizer.pth` son idénticos byte a byte en las
+  dos copias. Solo cambian los metadatos serializados (`data`), `_stable_baselines3_version` y `system_info.txt`.
+  En `data`, los espacios de observación y de acción tienen los mismos campos legibles (forma, tipo y límites), y
+  `policy_class` y `replay_buffer_class` son las mismas clases.
+- **Procedencia:** la copia se generó el 2026-11-02 para evaluar en WSL. El procedimiento exacto de conversión no quedó
+  registrado; la equivalencia se verificó después, comparando el contenido de los dos zip:
+
+  ```bash
+  python -c "import zipfile as z; a, b = (z.ZipFile(f'solverbot_rl/docs/resultados/wrist_branches/fase_c/modelos/{n}') for n in ('bc_e2.zip', 'bc_e2_numpy1_compat.zip')); print({n: a.read(n) == b.read(n) for n in a.namelist() if n.endswith('.pth')})"
+  ```
+
+- Las evaluaciones de robustez perceptual hechas en WSL en noviembre usaron la copia compatible.
 
 Semillas de la Fase C (todas nuevas):
 
