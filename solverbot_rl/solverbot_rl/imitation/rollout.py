@@ -50,7 +50,12 @@ def run_episode(env, seed: int, level: int, act=None, expert=None, beta: float =
     done = False
     info = {}
     while not done:
-        label = expert.act() if expert is not None else None
+        if expert is None:
+            label = None
+        elif getattr(expert, 'observation_based', False):
+            label = expert.act(obs)             # etiquetador markoviano: decide solo desde la observación
+        else:
+            label = expert.act()
         if act is None:
             a, from_expert = label, True
         else:

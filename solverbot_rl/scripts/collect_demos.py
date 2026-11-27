@@ -48,10 +48,11 @@ def main():
     ap.add_argument('--policy', default=None, help='modelo SB3 (.zip) para DAgger; sin él, el experto ejecuta')
     ap.add_argument('--beta', type=float, default=0.0, help='DAgger: prob. de ejecutar la acción del experto')
     ap.add_argument('--source', default=None, help='etiqueta del conjunto (expert | dagger_<n>)')
-    ap.add_argument('--labeler', choices=['scripted', 'local', 'consistent', 'dynamic'], default='scripted',
+    ap.add_argument('--labeler', choices=['scripted', 'local', 'consistent', 'dynamic', 'grasp_lift'], default='scripted',
                     help='scripted = ScriptedExpert validado; local = ReachLabelExpert (IK local en cada paso); '
                          'consistent = BranchConsistentLabelExpert (rama de muñeca consistente, preferencia B); '
-                         'dynamic = MeasuredIKLabelExpert (IK recalculada en cada paso desde el estado medido, Fase C)')
+                         'dynamic = MeasuredIKLabelExpert (IK recalculada en cada paso desde el estado medido, Fase C); '
+                         'grasp_lift = GraspLiftLabelExpert (grasp/lift, markoviano, decide solo desde la observación)')
     ap.add_argument('--start-j4-range', default=None,
                     help='lo,hi: joint4 inicial uniforme (solo cinemático; cobertura de arranques girados)')
     args = ap.parse_args()
@@ -74,6 +75,9 @@ def main():
     elif args.labeler == 'dynamic':
         from solverbot_rl.imitation.dynamic_label_expert import MeasuredIKLabelExpert
         expert = MeasuredIKLabelExpert(env)
+    elif args.labeler == 'grasp_lift':
+        from solverbot_rl.imitation.grasp_lift_label_expert import GraspLiftLabelExpert
+        expert = GraspLiftLabelExpert(env)
     else:
         expert = ScriptedExpert(env)
     act = None
