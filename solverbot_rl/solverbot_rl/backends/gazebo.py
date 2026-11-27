@@ -16,7 +16,7 @@ import numpy as np
 
 from ..gripper import coupled_finger_targets, is_squeezing
 from ..kinematics import UrdfChain
-from ..perception import locate_on_plane
+from ..perception import BorderFilter, color_mask, locate_on_plane
 from .base import Backend
 
 try:
@@ -67,6 +67,7 @@ class GazeboBackend(Backend):
         self.arm_joints = cfg['robot']['arm_joints']
         self.want_images = set(images)
         self.use_perception = perception
+        self.border_filter = BorderFilter.from_config(cfg)     # desactivado si perception.border_filter_min_px es null
         self.timeout = timeout
         self.max_image_age = 0.2                # s de tiempo simulado
         self._g_logic = cfg['robot']['gripper_open']
@@ -374,6 +375,7 @@ class GazeboBackend(Backend):
         if not self._base_ok(b):
             raise RuntimeError(f'reset: la base se movió tras reubicarla (xy, yaw, inclinación: {self._base_error(b)})')
         self._last_est = np.zeros(3)
+        self.border_filter.reset()
 
     def object_yaw_truth(self):
         b = self._base()
@@ -395,13 +397,17 @@ class GazeboBackend(Backend):
 
     def object_estimate(self):
         """Estimación con la cámara de muñeca sobre el plano de la mesa. Solo se actualiza con la pinza abierta
-        (con el objeto agarrado la hipótesis 'apoyado en la mesa' no vale); si no, devuelve la última."""
+        (con el objeto agarrado la hipótesis 'apoyado en la mesa' no vale); si no, devuelve la última.
+        Con el filtro de borde activo, una detección descartada se trata igual que "sin detección"."""
         js = self.joint_positions()
         if 'wrist' not in self._img or js.get('joint7', 0.0) < 0.025:
             return self._last_est.copy(), False
         cam = self.chain.link_pose('wrist_sim_camera_optical_frame', js)
-        p = locate_on_plane(self._img['wrist'][1], self._k, cam, self.obj_rgb, self.table_h + self.obj_half_h)
+        rgb = self._img['wrist'][1]
+        p = locate_on_plane(rgb, self._k, cam, self.obj_rgb, self.table_h + self.obj_half_h)
         if p is None:
+            return self._last_est.copy(), False
+        if self.border_filter.enabled and not self.border_filter.accept(color_mask(rgb, self.obj_rgb)):
             return self._last_est.copy(), False
         self._last_est = p
         return p.copy(), True

@@ -59,6 +59,15 @@ observation:
   images: []                   # [] | [wrist] | [wrist, head]  (solo backend Gazebo)
   image_size: [64, 64]
 
+perception:
+  # Filtro de borde de la cámara de muñeca (solo backend Gazebo, object_source: perception). Una detección cuya
+  # máscara toca el borde de la imagen y tiene menos de border_filter_min_px píxeles se descarta como "sin detección"
+  # (obj_valid = 0), como máximo border_filter_max_stale veces seguidas; la siguiente se acepta igual.
+  # null = desactivado (comportamiento original). Configuración evaluada en reach con bc_e2: 200 y 8
+  # (activar con overrides: {perception.border_filter_min_px: 200}).
+  border_filter_min_px: null
+  border_filter_max_stale: 8
+
 task:
   table_height: 0.74
   pregrasp_height: 0.08        # sobre el centro del objeto

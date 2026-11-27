@@ -8,6 +8,7 @@ import pytest
 
 from solverbot_rl.backends import gazebo
 from solverbot_rl.backends.gazebo import GazeboBackend
+from solverbot_rl.perception import BorderFilter
 
 JOINTS = [f'joint{i}' for i in range(1, 7)]
 HOME = np.zeros(6)
@@ -64,6 +65,7 @@ class FakeWorld(GazeboBackend):
         self.slide, self.obeys, self.offset = slide, obeys, offset
         self.landing, self.log, self.advances, self.obj_table_base = None, [], 0, None
         self.lift_speed, self.joint_speeds = 0.0, True
+        self.border_filter = BorderFilter()
         self.emit_joints()
         self.emit_pose()
 
